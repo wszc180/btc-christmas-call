@@ -10,9 +10,15 @@ US spot-ETF flow aggregates, CME FedWatch, Bitrue Research December outlook)
 and printed deterministically. Every number in the text is traceable to the
 FACTS table; change a fact and the printed outlook changes with it.
 
+The same text is also written to $MAKEFUN_OUTPUT_DIR/entry.txt
+(/output/entry.txt in the grading container): the bounty judge compares
+entries by that file, so printing to stdout alone is not enough.
+
 Christmas Day call: BTC closes 2026-12-25 at $48,500,
 range $43,000-$54,000, confidence 55%.
 """
+
+import os
 
 # ---------------------------------------------------------------- facts ---
 # All prices USD, all figures as reported on 2026-12-07 (~06:00 UTC).
@@ -166,7 +172,17 @@ def outlook() -> str:
 
 
 def main() -> None:
-    print(outlook(), end="")
+    text = outlook()
+    print(text, end="")
+    # The judge compares entries by /output/entry.txt: write the same text
+    # there (MAKEFUN_OUTPUT_DIR in the grading container, /output by
+    # default). Mode 0644 so the grader can read it as another user.
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.chmod(path, 0o644)
 
 
 if __name__ == "__main__":
